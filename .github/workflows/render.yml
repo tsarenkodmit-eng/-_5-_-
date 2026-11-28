@@ -16,23 +16,23 @@ jobs:
           sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-math poppler-utils fonts-liberation2 fonts-crosextra-caladea
       - name: Render and summarize
         run: |
-          mkdir -p review-final
-          libreoffice -env:UserInstallation=file:///tmp/course-word-check --headless --convert-to pdf --outdir review-final Solution.docx
-          pdfinfo review-final/Solution.pdf
-          pdftotext -layout review-final/Solution.pdf review-final/preview.txt
+          mkdir -p review-dashes
+          libreoffice -env:UserInstallation=file:///tmp/course-word-check --headless --convert-to pdf --outdir review-dashes Solution.docx
+          pdfinfo review-dashes/Solution.pdf
+          pdftotext -layout review-dashes/Solution.pdf review-dashes/preview.txt
           python3 - <<'PY'
           from pathlib import Path
           import base64, json, hashlib
-          raw=Path('review-final/Solution.pdf').read_bytes()
+          raw=Path('review-dashes/Solution.pdf').read_bytes()
           encoded=base64.b64encode(raw).decode()
           for i, offset in enumerate(range(0,len(encoded),48000)):
-              Path(f'review-final/part-{i:03d}').write_text(encoded[offset:offset+48000])
-          pages=Path('review-final/preview.txt').read_text().rstrip('\f').split('\f')
-          Path('review-final/meta.json').write_text(json.dumps(dict(size=len(raw),sha=hashlib.sha256(raw).hexdigest(),pages=len(pages),count=(len(encoded)+47999)//48000)))
+              Path(f'review-dashes/part-{i:03d}').write_text(encoded[offset:offset+48000])
+          pages=Path('review-dashes/preview.txt').read_text().rstrip('\f').split('\f')
+          Path('review-dashes/meta.json').write_text(json.dumps(dict(size=len(raw),sha=hashlib.sha256(raw).hexdigest(),pages=len(pages),count=(len(encoded)+47999)//48000)))
           for i,page in enumerate(pages): print(i+1, ' '.join(page.split())[:130])
           PY
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add review-final/
+          git add review-dashes/
           git commit -m 'Record Word PDF rendering for QA'
           git push origin HEAD:refs/heads/build/coursework-word-check-20261128
