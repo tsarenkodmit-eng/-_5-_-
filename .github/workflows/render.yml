@@ -16,23 +16,23 @@ jobs:
           sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-math poppler-utils fonts-liberation2 fonts-crosextra-caladea
       - name: Render and summarize
         run: |
-          mkdir -p review-math
-          libreoffice -env:UserInstallation=file:///tmp/course-word-check --headless --convert-to pdf --outdir review-math Solution.docx
-          pdfinfo review-math/Solution.pdf
-          pdftotext -layout review-math/Solution.pdf review-math/preview.txt
+          mkdir -p review-aligned
+          libreoffice -env:UserInstallation=file:///tmp/course-word-check --headless --convert-to pdf --outdir review-aligned Solution.docx
+          pdfinfo review-aligned/Solution.pdf
+          pdftotext -layout review-aligned/Solution.pdf review-aligned/preview.txt
           python3 - <<'PY'
           from pathlib import Path
           import base64, json, hashlib
-          raw=Path('review-math/Solution.pdf').read_bytes()
+          raw=Path('review-aligned/Solution.pdf').read_bytes()
           encoded=base64.b64encode(raw).decode()
           for i, offset in enumerate(range(0,len(encoded),48000)):
-              Path(f'review-math/part-{i:03d}').write_text(encoded[offset:offset+48000])
-          pages=Path('review-math/preview.txt').read_text().rstrip('\f').split('\f')
-          Path('review-math/meta.json').write_text(json.dumps(dict(size=len(raw),sha=hashlib.sha256(raw).hexdigest(),pages=len(pages),count=(len(encoded)+47999)//48000)))
+              Path(f'review-aligned/part-{i:03d}').write_text(encoded[offset:offset+48000])
+          pages=Path('review-aligned/preview.txt').read_text().rstrip('\f').split('\f')
+          Path('review-aligned/meta.json').write_text(json.dumps(dict(size=len(raw),sha=hashlib.sha256(raw).hexdigest(),pages=len(pages),count=(len(encoded)+47999)//48000)))
           for i,page in enumerate(pages): print(i+1, ' '.join(page.split())[:130])
           PY
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add review-math/
+          git add review-aligned/
           git commit -m 'Record Word PDF rendering for QA'
           git push origin HEAD:refs/heads/build/coursework-word-check-20261128
